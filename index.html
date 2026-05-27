@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Snakes & Ladders - Classic Board Game</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a472a 0%, #0d2818 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            font-family: 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .login-overlay, .mode-overlay, .profile-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .login-card, .mode-card, .profile-card {
+            background: #1e2a2a;
+            border-radius: 48px;
+            padding: 25px 20px;
+            width: 340px;
+            max-width: 90%;
+            color: #f5e7d9;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 215, 140, 0.3);
+            text-align: center;
+        }
+
+        .login-card h2, .mode-card h2, .profile-card h2 {
+            margin-top: 0;
+            font-size: 24px;
+            background: linear-gradient(135deg, #f9d976, #f39f86);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px 15px;
+            margin: 10px 0;
+            border-radius: 60px;
+            border: none;
+            background: #2d3e3e;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .login-input:focus {
+            background: #3e5a5a;
+            box-shadow: 0 0 0 2px #f39c12;
+        }
+
+        .login-btn, .mode-btn {
+            background: #e67e22;
+            border: none;
+            padding: 12px;
+            border-radius: 60px;
+            width: 100%;
+            font-weight: bold;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            box-sizing: border-box;
+        }
+
+        .guest-btn {
+            background: #2c5a2e;
+            margin-top: 8px;
+        }
+
+        .ai-btn {
+            background: #8e44ad;
+        }
+
+        .two-player-btn {
+            background: #2980b9;
+        }
+
+        .three-player-btn {
+            background: #27ae60;
+        }
+
+        .back-btn {
+            background: #7f8c8d;
+            margin-top: 8px;
+        }
+
+        .toggle-text {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #ffd966;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .error-msg {
+            background: #c0392b80;
+            padding: 8px;
+            border-radius: 60px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .player-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 15px 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .player-item {
+            background: #2d3e3e;
+            border-radius: 60px;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .player-item.selected {
+            border-color: #f39c12;
+            background: #3e5a5a;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .player-avatar {
+            font-size: 28px;
+        }
+
+        .player-details {
+            text-align: left;
+        }
+
+        .player-name-display {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .player-stats {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        .edit-profile {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 40px;
+            border: none;
+            background: #2d3e3e;
+            color: white;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .small-btn {
+            background: #e67e22;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .game-container {
+            background: #d4a373;
+            border-radius: 30px;
+            padding: 12px;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.3);
+        }
+
+        .game-wrapper {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        canvas {
+            display: block;
+            background: #f5e6c8;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            cursor: pointer;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .sidebar {
+            background: rgba(30, 20, 15, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 15px;
+            width: 260px;
+            color: #f0e6d0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,215,150,0.3);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .instructions {
+            background: rgba(0,0,0,0.4);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 12px;
+            font-size: 11px;
+            text-align: left;
+        }
+
+        .instructions h4 {
+            margin: 0 0 5px 0;
+            font-size: 13px;
+            color: #ffd966;
+        }
+
+        .instructions p {
+            margin: 3px 0;
+            font-size: 10px;
+        }
+
+        .players-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .player-card {
+            background: rgba(0,0,0,0.5);
+            border-radius: 14px;
+            padding: 6px 10px;
+            text-align: center;
+            border-left: 4px solid;
+            transition: all 0.2s;
+            font-size: 11px;
+        }
+
+        .player-card.active {
+            background: rgba(255,215,0,0.25);
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+        }
+
+        .player-name-small {
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .player-position-small {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        .dice-area {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        #diceCanvas {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 5px 0 #8b5a2b;
+            margin-bottom: 12px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .roll-btn {
+            background: #e67e22;
+            border: none;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 60px;
+            width: 100%;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.05s linear;
+            box-shadow: 0 6px 0 #b45f1a;
+        }
+
+        .roll-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #b45f1a;
+        }
+
+        .roll-btn:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .status {
+            background: rgba(0,0,0,0.6);
+            border-radius: 40px;
+            padding: 10px;
+            margin: 12px 0;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .reset-btn {
+            background: #c0392b;
+            margin-top: 10px;
+            width: 100%;
+            padding: 10px;
+            border-radius: 40px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .level-badge {
+            text-align: center;
+            margin-bottom: 12px;
+            padding: 6px;
+            background: #f39c12;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 13px;
+        }
+
+        .user-badge {
+            background: rgba(0,0,0,0.6);
+            border-radius: 40px;
+            padding: 6px 12px;
+            margin-bottom: 12px;
+            text-align: center;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .logout-side {
+            background: #b03a2e;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 40px;
+            color: white;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .mode-badge {
+            border-radius: 40px;
+            padding: 4px;
+            margin-bottom: 8px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .level-score {
+            font-size: 10px;
+            margin-top: 3px;
+            color: #ffd966;
+        }
+
+        @media (max-width: 768px) {
+            .game-wrapper {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-width: 400px;
+            }
+            
+            canvas {
+                width: 100%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+        <h2>🐍 SNAKES & LADDERS</h2>
+        <div id="modeText">Login to your account</div>
+        <input type="text" id="loginUsername" class="login-input" placeholder="Username">
+        <input type="password" id="loginPassword" class="login-input" placeholder="Password">
+        <button id="submitBtn" class="login-btn">🔐 LOGIN</button>
+        <button id="guestBtn" class="login-btn guest-btn">🎮 PLAY AS GUEST</button>
+        <div id="toggleMode" class="toggle-text">✨ No account? CREATE ACCOUNT</div>
+        <div id="errorMsg" class="error-msg" style="display: none;"></div>
+    </div>
+</div>
+
+<div id="modeOverlay" class="mode-overlay" style="display: none;">
+    <div class="mode-card">
+        <h2>🎮 SELECT GAME MODE</h2>
+        <button id="aiModeBtn" class="login-btn ai-btn">🤖 VS AI (90% WIN RATE)</button>
+        <button id="twoPlayerModeBtn" class="login-btn two-player-btn">👥 2 PLAYER VS</button>
+        <button id="threePlayerModeBtn" class="login-btn three-player-btn">👥 3 PLAYER VS</button>
+        <div class="toggle-text" style="margin-top: 20px;" id="backToLogin">← Back to Login</div>
+    </div>
+</div>
+
+<div id="profileOverlay" class="profile-overlay" style="display: none;">
+    <div class="profile-card">
+        <h2 id="profileTitle">🎮 CUSTOMIZE PLAYERS</h2>
+        <div id="playerListContainer" class="player-list"></div>
+        <div class="edit-profile">
+            <input type="text" id="editPlayerName" class="edit-input" placeholder="Edit selected player name" maxlength="15">
+            <button id="updatePlayerBtn" class="small-btn">✏️ Update</button>
+        </div>
+        <button id="startGameBtn" class="login-btn" style="background: #27ae60; margin-top: 15px;">🎮 START GAME</button>
+        <button id="backToModeBtn" class="login-btn back-btn" style="margin-top: 8px;">← BACK TO MODES</button>
+        <div id="profileError" class="error-msg" style="display: none;"></div>
+    </div>
+</div>
+
+<div id="gameContainer" class="game-container" style="display: none;">
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="800" height="800"></canvas>
+        
+        <div class="sidebar">
+            <div class="user-badge">
+                <span id="userDisplay">👤 Player</span>
+                <button id="logoutBtn" class="logout-side">🚪 Logout</button>
+            </div>
+            <div class="mode-badge" id="modeBadge">👥 GAME MODE</div>
+            <div class="level-badge" id="levelLabel">🌲 LEVEL 1: FOREST</div>
+            
+            <div class="instructions">
+                <h4>📖 HOW TO PLAY</h4>
+                <p>🎲 Click ROLL to roll the dice</p>
+                <p>⬆️ Move forward by the number rolled</p>
+                <p>🪜 Land on a ladder to climb up!</p>
+                <p>🐍 Land on a snake to slide down!</p>
+                <p>⭐ Bonus tiles give you power-ups!</p>
+                <p>🏆 Win 3 levels to become champion!</p>
+            </div>
+            
+            <div id="playersSidebar" class="players-sidebar"></div>
+            
+            <div class="dice-area">
+                <canvas id="diceCanvas" width="80" height="80"></canvas>
+                <button id="rollBtn" class="roll-btn">🎲 ROLL</button>
+            </div>
+            
+            <div class="status" id="statusMsg">
+                🎮 Click ROLL to start!
+            </div>
+            
+            <button id="resetBtn" class="reset-btn">🔄 NEW GAME</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let usersDB = {};
+    let guestMode = false;
+    let gameMode = "2player";
+    let isAIMode = false;
+    let aiThinking = false;
+    
+    let players = [];
+    let selectedPlayerIndex = 0;
+    
+    const avatarColors = ["🔴", "🔵", "🟢"];
+    const colorHex = ["#e74c3c", "#3498db", "#2ecc71"];
+    
+    function loadUsers() {
+        const stored = localStorage.getItem("snakes_users_final");
+        if (stored) {
+            usersDB = JSON.parse(stored);
+        } else {
+            usersDB = {};
+            localStorage.setItem("snakes_users_final", JSON.stringify(usersDB));
+        }
+    }
+    
+    function saveUsers() {
+        localStorage.setItem("snakes_users_final", JSON.stringify(usersDB));
+    }
+    
+    function loadPlayersForUser(username, playerCount) {
+        if (guestMode || !username || !usersDB[username]) {
+            players = [];
+            for (let i = 0; i < playerCount; i++) {
+                players.push({
+                    id: i,
+                    name: i === 0 && isAIMode ? "You" : (isAIMode && i === 1 ? "AI Bot" : `Player ${i + 1}`),
+                    avatar: avatarColors[i % avatarColors.length],
+                    color: colorHex[i % colorHex.length],
+                    wins: 0,
+                    games: 0,
+                    levelWins: 0
+                });
+            }
+            if (isAIMode && players[1]) {
+                players[1].avatar = "🤖";
+            }
+            if (!guestMode && username && usersDB[username]) {
+                usersDB[username].players = JSON.parse(JSON.stringify(players));
+                saveUsers();
+            }
+        } else if (usersDB[username].players && usersDB[username].players.length === playerCount) {
+            players = JSON.parse(JSON.stringify(usersDB[username].players));
+            if (isAIMode && players[1]) {
+                players[1].name = "AI Bot";
+                players[1].avatar = "🤖";
+            }
+        } else {
+            players = [];
+            for (let i = 0; i < playerCount; i++) {
+                players.push({
+                    id: i,
+                    name: i === 0 && isAIMode ? "You" : (isAIMode && i === 1 ? "AI Bot" : `Player ${i + 1}`),
+                    avatar: avatarColors[i % avatarColors.length],
+                    color: colorHex[i % colorHex.length],
+                    wins: 0,
+                    games: 0,
+                    levelWins: 0
+                });
+            }
+            if (isAIMode && players[1]) {
+                players[1].avatar = "🤖";
+            }
+            usersDB[username].players = JSON.parse(JSON.stringify(players));
+            saveUsers();
+        }
+        renderPlayerList();
+    }
+    
+    function savePlayersForUser(username) {
+        if (!guestMode && username && usersDB[username]) {
+            usersDB[username].players = JSON.parse(JSON.stringify(players));
+            saveUsers();
+        }
+    }
+    
+    function updateOverallStats(winnerIndex) {
+        if (winnerIndex >= 0 && winnerIndex < players.length) {
+            players[winnerIndex].wins++;
+        }
+        for (let i = 0; i < players.length; i++) {
+            players[i].games++;
+        }
+        if (currentUser && !guestMode) {
+            savePlayersForUser(currentUser.username);
+        }
+        renderPlayerList();
+    }
+    
+    function renderPlayerList() {
+        const container = document.getElementById('playerListContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        
+        for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            const div = document.createElement('div');
+            div.className = `player-item ${selectedPlayerIndex === i ? 'selected' : ''}`;
+            div.onclick = () => {
+                if (!(isAIMode && i === 1)) {
+                    selectedPlayerIndex = i;
+                    renderPlayerList();
+                    document.getElementById('editPlayerName').placeholder = `Edit ${p.name}`;
+                }
+            };
+            
+            div.innerHTML = `
+                <div class="player-info">
+                    <div class="player-avatar">${p.avatar}</div>
+                    <div class="player-details">
+                        <div class="player-name-display">${p.name}</div>
+                        <div class="player-stats">🏆 ${p.wins} wins | 🎮 ${p.games} games</div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+    }
+    
+    function updateGameSidebar() {
+        const sidebar = document.getElementById('playersSidebar');
+        if (!sidebar) return;
+        sidebar.innerHTML = '';
+        
+        for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            const card = document.createElement('div');
+            card.className = `player-card ${currentGamePlayer === i ? 'active' : ''}`;
+            card.style.borderLeftColor = p.color;
+            card.innerHTML = `
+                <div class="player-name-small">${p.avatar} ${p.name}</div>
+                <div class="player-position-small" id="playerPos${i}">Position: ${playersPos[i] || 1}</div>
+                <div class="level-score">🏆 Level Wins: ${levelWins[i] || 0}</div>
+            `;
+            sidebar.appendChild(card);
+        }
+    }
+    
+    function aiRollDice() {
+        let random = Math.random();
+        if (random < 0.9) {
+            return Math.floor(Math.random() * 3) + 4;
+        } else {
+            return Math.floor(Math.random() * 3) + 1;
+        }
+    }
+    
+    function register(username, password) {
+        if (usersDB[username]) return { success: false, error: "Username already exists!" };
+        if (username.length < 3) return { success: false, error: "Username must be at least 3 characters" };
+        if (password.length < 3) return { success: false, error: "Password must be at least 3 characters" };
+        usersDB[username] = { password: password, players: null };
+        saveUsers();
+        return { success: true };
+    }
+    
+    function login(username, password) {
+        const user = usersDB[username];
+        if (!user) return { success: false, error: "User not found" };
+        if (user.password !== password) return { success: false, error: "Incorrect password" };
+        return { success: true, username: username };
+    }
+    
+    const COLS = 10;
+    const ROWS = 5;
+    const MAX_POS = 50;
+    
+    const LEVELS = [
+        {
+            name: "🌲 FOREST",
+            snakes: { 29: 9, 16: 6, 33: 15, 27: 7, 35: 25, 38: 18, 39: 19, 46: 24, 47: 32, 49: 29 },
+            ladders: { 2: 23, 4: 14, 8: 30, 10: 32, 21: 42, 28: 48, 36: 44, 34: 50 },
+            bonus: [5, 15, 25, 35, 45],
+            bgColor: "#f5e6c8",
+            boardColor: "#2d6a4f"
+        },
+        {
+            name: "🌋 VOLCANO",
+            snakes: { 12: 6, 19: 5, 23: 16, 29: 14, 31: 10, 37: 21, 41: 38, 44: 26, 48: 34, 49: 28, 45: 35 },
+            ladders: { 4: 18, 7: 26, 11: 33, 17: 38, 22: 43, 27: 46, 30: 47 },
+            bonus: [6, 18, 27, 36, 44],
+            bgColor: "#f0d5b0",
+            boardColor: "#bc6c25"
+        },
+        {
+            name: "❄️ ICE CAVE",
+            snakes: { 15: 2, 23: 4, 33: 12, 39: 20, 42: 24, 25: 14, 44: 36, 46: 35, 47: 26, 49: 29, 30: 10, 28: 8, 17: 6, 22: 2 },
+            ladders: { 10: 12, 34: 48, 26: 37, 7: 27, 16: 24, 21: 41 },
+            bonus: [8, 19, 28, 38, 48],
+            bgColor: "#d4e6f1",
+            boardColor: "#2c7da0"
+        }
+    ];
+    
+    let currentLevel = 0;
+    let levelConfig = JSON.parse(JSON.stringify(LEVELS[currentLevel]));
+    
+    let playersPos = [];
+    let currentGamePlayer = 0;
+    let gameActive = true;
+    let moveInProgress = false;
+    let winner = null;
+    let levelWins = [];
+    let completedLevels = 0;
+    let gameOver = false;
+    
+    let tilePositions = new Map();
+    let canvas = document.getElementById('gameCanvas');
+    let ctx = canvas.getContext('2d');
+    let diceCanvas = document.getElementById('diceCanvas');
+    let diceCtx = diceCanvas.getContext('2d');
+    
+    function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    
+    function calculateTiles() {
+        const margin = 55;
+        const cellW = (canvas.width - margin * 2) / COLS;
+        const cellH = (canvas.height - margin * 2) / ROWS;
+        tilePositions.clear();
+        for (let rowFromBottom = 0; rowFromBottom < ROWS; rowFromBottom++) {
+            let y = margin + (ROWS - 1 - rowFromBottom) * cellH;
+            let startNum = rowFromBottom * COLS + 1;
+            let leftToRight = (rowFromBottom % 2 === 0);
+            for (let col = 0; col < COLS; col++) {
+                let num = leftToRight ? startNum + col : startNum + (COLS - 1 - col);
+                let x = leftToRight ? margin + col * cellW : margin + (COLS - 1 - col) * cellW;
+                tilePositions.set(num, { x, y, w: cellW, h: cellH, num });
+            }
+        }
+    }
+    
+    function drawSwirlingSnake(headTile, tailTile) {
+        let x1 = headTile.x + headTile.w / 2;
+        let y1 = headTile.y + headTile.h / 2;
+        let x2 = tailTile.x + tailTile.w / 2;
+        let y2 = tailTile.y + tailTile.h / 2;
+        
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < 5) return;
+        
+        let points = [{x: x1, y: y1}];
+        let segments = Math.min(16, Math.max(8, Math.floor(distance / 15)));
+        
+        for (let i = 1; i <= segments; i++) {
+            let t = i / segments;
+            let x = x1 + dx * t;
+            let y = y1 + dy * t;
+            
+            let perpX = -dy / distance;
+            let perpY = dx / distance;
+            
+            let swirl1 = Math.sin(t * Math.PI * 3.5) * 14;
+            let swirl2 = Math.cos(t * Math.PI * 5.2) * 8;
+            let swirl3 = Math.sin(t * Math.PI * 7.8) * 4;
+            let offset = swirl1 + swirl2 + swirl3;
+            let taper = Math.sin(t * Math.PI);
+            let finalOffset = offset * taper * 0.9;
+            
+            points.push({
+                x: x + perpX * finalOffset,
+                y: y + perpY * finalOffset
+            });
+        }
+        points.push({x: x2, y: y2});
+        
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            let cp1x = points[i-1].x + (points[i].x - points[i-1].x) * 0.35;
+            let cp1y = points[i-1].y + (points[i].y - points[i-1].y) * 0.35;
+            let cp2x = points[i-1].x + (points[i].x - points[i-1].x) * 0.65;
+            let cp2y = points[i-1].y + (points[i].y - points[i-1].y) * 0.65;
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, points[i].x, points[i].y);
+        }
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = "#2d6a4f";
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            let cp1x = points[i-1].x + (points[i].x - points[i-1].x) * 0.35;
+            let cp1y = points[i-1].y + (points[i].y - points[i-1].y) * 0.35;
+            let cp2x = points[i-1].x + (points[i].x - points[i-1].x) * 0.65;
+            let cp2y = points[i-1].y + (points[i].y - points[i-1].y) * 0.65;
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, points[i].x, points[i].y);
+        }
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#e9c46a";
+        ctx.stroke();
+        
+        for (let i = 1; i < points.length - 1; i += 0.7) {
+            let idx = Math.floor(i);
+            if (idx >= points.length - 1) continue;
+            let p1 = points[idx];
+            let p2 = points[idx + 1];
+            let mx = (p1.x + p2.x) / 2;
+            let my = (p1.y + p2.y) / 2;
+            let angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(6, -4);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(6, 4);
+            ctx.fillStyle = "#f4a261";
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        ctx.save();
+        ctx.translate(x1, y1);
+        let angle = Math.atan2(points[1].y - y1, points[1].x - x1);
+        ctx.rotate(angle);
+        
+        ctx.beginPath();
+        ctx.ellipse(12, 0, 14, 11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#2d6a4f";
+        ctx.fill();
+        ctx.strokeStyle = "#1b4332";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(17, -5, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(17, 5, 4, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = "#1a1a1a";
+        ctx.beginPath();
+        ctx.arc(18, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(18, 5, 2, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(19, -6, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(19, 4, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(25, -1.5);
+        ctx.lineTo(34, -6);
+        ctx.lineTo(31, -1);
+        ctx.fillStyle = "#e63946";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(25, 1.5);
+        ctx.lineTo(34, 6);
+        ctx.lineTo(31, 1);
+        ctx.fill();
+        
+        ctx.restore();
+    }
+    
+    function drawSimpleLadder(fromTile, toTile) {
+        let x1 = fromTile.x + fromTile.w / 2;
+        let y1 = fromTile.y + fromTile.h / 2;
+        let x2 = toTile.x + toTile.w / 2;
+        let y2 = toTile.y + toTile.h / 2;
+        
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let len = Math.sqrt(dx * dx + dy * dy);
+        if (len === 0) return;
+        
+        let nx = -dy / len * 7;
+        let ny = dx / len * 7;
+        
+        ctx.beginPath();
+        ctx.moveTo(x1 - nx, y1 - ny);
+        ctx.lineTo(x2 - nx, y2 - ny);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#8B6914";
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(x1 + nx, y1 + ny);
+        ctx.lineTo(x2 + nx, y2 + ny);
+        ctx.stroke();
+        
+        let rungCount = Math.max(3, Math.floor(len / 22));
+        for (let i = 1; i <= rungCount; i++) {
+            let t = i / (rungCount + 1);
+            let rx = x1 + dx * t;
+            let ry = y1 + dy * t;
+            ctx.beginPath();
+            ctx.moveTo(rx - nx, ry - ny);
+            ctx.lineTo(rx + nx, ry + ny);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#CD9B1D";
+            ctx.stroke();
+        }
+    }
+    
+    function drawBoard() {
+        ctx.fillStyle = levelConfig.bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.fillStyle = levelConfig.boardColor;
+        ctx.fillRect(40, 40, canvas.width - 80, canvas.height - 80);
+        ctx.fillStyle = "#f0e0c0";
+        ctx.fillRect(47, 47, canvas.width - 94, canvas.height - 94);
+        
+        for (let [num, pos] of tilePositions) {
+            let isLight = (Math.floor((num - 1) / COLS) + (num % 2)) % 2 === 0;
+            ctx.fillStyle = isLight ? "#f5e6c8" : "#e8d5b0";
+            ctx.fillRect(pos.x, pos.y, pos.w, pos.h);
+            ctx.strokeStyle = "#a0724a";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(pos.x, pos.y, pos.w, pos.h);
+            
+            ctx.fillStyle = "#3d2b1f";
+            ctx.font = `bold ${Math.max(13, pos.w * 0.22)}px "Segoe UI"`;
+            ctx.fillText(num.toString(), pos.x + pos.w - 20, pos.y + pos.h - 10);
+            
+            if (levelConfig.bonus.includes(num)) {
+                ctx.fillStyle = "#f4d03f";
+                ctx.font = `${Math.floor(pos.w * 0.24)}px monospace`;
+                ctx.fillText("★", pos.x + 6, pos.y + pos.h - 10);
+            }
+        }
+        
+        for (let [bottom, top] of Object.entries(levelConfig.ladders)) {
+            let from = tilePositions.get(parseInt(bottom));
+            let to = tilePositions.get(top);
+            if (from && to) drawSimpleLadder(from, to);
+        }
+        
+        for (let [head, tail] of Object.entries(levelConfig.snakes)) {
+            let from = tilePositions.get(parseInt(head));
+            let to = tilePositions.get(tail);
+            if (from && to) drawSwirlingSnake(from, to);
+        }
+    }
+    
+    function drawPawns() {
+        for (let i = 0; i < playersPos.length; i++) {
+            let tile = tilePositions.get(playersPos[i]);
+            if (tile) {
+                let offsetX = i === 0 ? -14 : (i === 1 ? 14 : 0);
+                let offsetY = i === 0 ? -10 : (i === 1 ? 10 : -15);
+                let cx = tile.x + tile.w/2 + offsetX;
+                let cy = tile.y + tile.h/2 + offsetY;
+                let radius = 16;
+                
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                
+                ctx.beginPath();
+                ctx.arc(cx + 2, cy + 2, radius, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(0,0,0,0.4)";
+                ctx.fill();
+                
+                let gradient = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+                gradient.addColorStop(0, players[i].color);
+                gradient.addColorStop(1, "#2c3e50");
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                ctx.fillStyle = "white";
+                ctx.font = `bold ${Math.floor(radius * 0.8)}px "Segoe UI"`;
+                ctx.shadowBlur = 2;
+                ctx.fillText((i + 1).toString(), cx - 6, cy + 5);
+                ctx.shadowBlur = 0;
+            }
+        }
+    }
+    
+    function drawDice(value) {
+        diceCtx.clearRect(0, 0, 80, 80);
+        diceCtx.fillStyle = "#fff8eb";
+        diceCtx.fillRect(0, 0, 80, 80);
+        diceCtx.strokeStyle = "#2c3e50";
+        diceCtx.strokeRect(3, 3, 74, 74);
+        
+        const dotPos = {
+            1: [[40, 40]],
+            2: [[22, 22], [58, 58]],
+            3: [[22, 22], [40, 40], [58, 58]],
+            4: [[22, 22], [22, 58], [58, 22], [58, 58]],
+            5: [[22, 22], [22, 58], [40, 40], [58, 22], [58, 58]],
+            6: [[22, 22], [22, 40], [22, 58], [58, 22], [58, 40], [58, 58]]
+        };
+        
+        let dots = dotPos[value] || dotPos[1];
+        for (let [x, y] of dots) {
+            diceCtx.beginPath();
+            diceCtx.arc(x, y, 6, 0, Math.PI * 2);
+            diceCtx.fillStyle = "#2c3e50";
+            diceCtx.fill();
+        }
+    }
+    
+    function updateUI() {
+        for (let i = 0; i < playersPos.length; i++) {
+            const posElem = document.getElementById(`playerPos${i}`);
+            if (posElem) posElem.innerHTML = `Position: ${playersPos[i]}`;
+        }
+        document.getElementById('levelLabel').innerHTML = `${LEVELS[currentLevel].name} (Level ${currentLevel + 1}/3)`;
+        
+        let rollBtn = document.getElementById('rollBtn');
+        if (!gameOver && isAIMode && currentGamePlayer === 1 && gameActive && !winner && !moveInProgress && !aiThinking) {
+            rollBtn.disabled = true;
+            setTimeout(() => {
+                if (!gameOver && currentGamePlayer === 1 && gameActive && !winner && !moveInProgress) {
+                    aiThinking = true;
+                    let aiValue = aiRollDice();
+                    drawDice(aiValue);
+                    showMessage(`🤖 AI is rolling...`);
+                    setTimeout(() => {
+                        handleDiceRoll(aiValue);
+                        aiThinking = false;
+                    }, 800);
+                }
+            }, 500);
+        } else {
+            rollBtn.disabled = moveInProgress || !gameActive || winner !== null || gameOver || (isAIMode && currentGamePlayer === 1);
+        }
+        updateGameSidebar();
+    }
+    
+    function showMessage(msg) {
+        let statusDiv = document.getElementById('statusMsg');
+        statusDiv.innerHTML = msg;
+        setTimeout(() => {
+            if (statusDiv.innerHTML === msg && !gameOver) {
+                statusDiv.innerHTML = "🎲 Click ROLL to play";
+            }
+        }, 2500);
+    }
+    
+    function applyTileEffect(playerIdx, pos, callback) {
+        if (levelConfig.snakes[pos]) {
+            let target = levelConfig.snakes[pos];
+            showMessage(`🐍 Snake! ${pos} → ${target}`);
+            playersPos[playerIdx] = target;
+            callback(target);
+            return;
+        }
+        if (levelConfig.ladders[pos]) {
+            let target = levelConfig.ladders[pos];
+            showMessage(`🪜 Ladder! ${pos} → ${target}`);
+            playersPos[playerIdx] = target;
+            callback(target);
+            return;
+        }
+        if (levelConfig.bonus.includes(pos)) {
+            showMessage(`⭐ Bonus tile! +1 power-up!`);
+        }
+        callback(pos);
+    }
+    
+    function declareOverallWinner() {
+        let maxWins = Math.max(...levelWins);
+        let winners = [];
+        for (let i = 0; i < levelWins.length; i++) {
+            if (levelWins[i] === maxWins) winners.push(i);
+        }
+        let overallWinner = winners[Math.floor(Math.random() * winners.length)];
+        
+        gameOver = true;
+        gameActive = false;
+        
+        if (!guestMode && currentUser) {
+            updateOverallStats(overallWinner);
+        }
+        
+        showMessage(`🏆🏆🏆 CHAMPION! ${players[overallWinner].name} WINS ${maxWins}/3 LEVELS! 🏆🏆🏆`);
+        document.getElementById('statusMsg').innerHTML = `🏆🏆🏆 ${players[overallWinner].name} IS THE OVERALL WINNER! (Won ${maxWins} out of 3 levels) 🏆🏆🏆`;
+        updateUI();
+    }
+    
+    function checkLevelComplete(playerIdx) {
+        if (playersPos[playerIdx] === MAX_POS) {
+            levelWins[playerIdx]++;
+            completedLevels++;
+            showMessage(`🎉 ${players[playerIdx].name} WON ${LEVELS[currentLevel].name}! (${levelWins[playerIdx]}/3 levels won)`);
+            
+            if (currentLevel + 1 < LEVELS.length) {
+                currentLevel++;
+                levelConfig = JSON.parse(JSON.stringify(LEVELS[currentLevel]));
+                for (let i = 0; i < playersPos.length; i++) playersPos[i] = 1;
+                calculateTiles(); drawBoard(); drawPawns(); updateUI();
+                showMessage(`⬆️ ADVANCING TO ${levelConfig.name}! (Level ${currentLevel + 1}/3)`);
+                moveInProgress = false;
+                return true;
+            } else {
+                declareOverallWinner();
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    function movePlayer(playerIdx, steps, onComplete) {
+        let target = Math.min(playersPos[playerIdx] + steps, MAX_POS);
+        let current = playersPos[playerIdx];
+        function animateMove() {
+            if (current < target) {
+                current++;
+                playersPos[playerIdx] = current;
+                drawBoard(); drawPawns(); updateUI();
+                setTimeout(animateMove, 45);
+            } else {
+                applyTileEffect(playerIdx, target, (finalPos) => {
+                    playersPos[playerIdx] = finalPos;
+                    drawBoard(); drawPawns(); updateUI();
+                    let levelComplete = checkLevelComplete(playerIdx);
+                    if (!levelComplete && onComplete) onComplete();
+                    else if (onComplete && !levelComplete) onComplete();
+                });
+            }
+        }
+        animateMove();
+    }
+    
+    function handleDiceRoll(value) {
+        if (!gameActive || moveInProgress || winner !== null || gameOver) return;
+        moveInProgress = true;
+        movePlayer(currentGamePlayer, value, () => {
+            setTimeout(() => {
+                moveInProgress = false;
+                if (!gameOver && gameActive) {
+                    currentGamePlayer = (currentGamePlayer + 1) % players.length;
+                }
+                updateUI(); drawBoard(); drawPawns();
+            }, 400);
+        });
+    }
+    
+    function rollDice() {
+        if (moveInProgress || !gameActive || winner !== null || gameOver) return;
+        if (isAIMode && currentGamePlayer === 1) {
+            showMessage("🤖 AI is thinking...");
+            return;
+        }
+        let value = randInt(1, 6);
+        drawDice(value);
+        handleDiceRoll(value);
+    }
+    
+    function resetGame() {
+        currentLevel = 0;
+        levelConfig = JSON.parse(JSON.stringify(LEVELS[0]));
+        playersPos = new Array(players.length).fill(1);
+        levelWins = new Array(players.length).fill(0);
+        currentGamePlayer = 0;
+        gameActive = true;
+        moveInProgress = false;
+        winner = null;
+        completedLevels = 0;
+        gameOver = false;
+        calculateTiles(); drawBoard(); drawPawns(); drawDice(1); updateUI();
+        showMessage("🔄 NEW GAME! BEST OF 3 LEVELS!");
+    }
+    
+    let authMode = "login";
+    
+    function showModeSelection(userData) {
+        currentUser = userData;
+        guestMode = userData.isGuest;
+        document.getElementById('userDisplay').innerHTML = guestMode ? "🎭 Guest Mode" : `👤 ${currentUser.username}`;
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('modeOverlay').style.display = 'flex';
+    }
+    
+    function setupGameMode(mode, vsAI) {
+        gameMode = mode;
+        isAIMode = vsAI;
+        let playerCount = mode === "2player" ? 2 : 3;
+        if (vsAI) playerCount = 2;
+        
+        document.getElementById('modeBadge').innerHTML = vsAI ? "🤖 VS AI (90% WIN) - BEST OF 3" : (mode === "2player" ? "👥 2 PLAYER - BEST OF 3" : "👥 3 PLAYER - BEST OF 3");
+        document.getElementById('modeBadge').style.background = vsAI ? "#8e44ad" : (mode === "2player" ? "#2980b9" : "#27ae60");
+        document.getElementById('profileTitle').innerHTML = vsAI ? "🎮 CUSTOMIZE YOUR PROFILE" : `🎮 CUSTOMIZE ${playerCount} PLAYERS`;
+        
+        loadPlayersForUser(guestMode ? null : currentUser?.username, playerCount);
+        document.getElementById('modeOverlay').style.display = 'none';
+        document.getElementById('profileOverlay').style.display = 'flex';
+    }
+    
+    function startGame() {
+        if (!guestMode && currentUser) {
+            savePlayersForUser(currentUser.username);
+        }
+        document.getElementById('profileOverlay').style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'block';
+        resetGame();
+    }
+    
+    function backToModeSelection() {
+        document.getElementById('profileOverlay').style.display = 'none';
+        document.getElementById('modeOverlay').style.display = 'flex';
+    }
+    
+    function logout() {
+        currentUser = null;
+        gameOver = false;
+        document.getElementById('gameContainer').style.display = 'none';
+        document.getElementById('profileOverlay').style.display = 'none';
+        document.getElementById('modeOverlay').style.display = 'none';
+        document.getElementById('loginOverlay').style.display = 'flex';
+        document.getElementById('loginUsername').value = "";
+        document.getElementById('loginPassword').value = "";
+    }
+    
+    document.getElementById('submitBtn').onclick = () => {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const errorDiv = document.getElementById('errorMsg');
+        if (!username || !password) {
+            errorDiv.innerText = "Please fill all fields"; errorDiv.style.display = "block"; return;
+        }
+        if (authMode === "login") {
+            const result = login(username, password);
+            if (result.success) showModeSelection({ username: result.username, isGuest: false });
+            else { errorDiv.innerText = result.error; errorDiv.style.display = "block"; }
+        } else {
+            const result = register(username, password);
+            if (result.success) {
+                errorDiv.innerText = "Account created! Please login."; errorDiv.style.display = "block";
+                authMode = "login"; document.getElementById('submitBtn').innerText = "🔐 LOGIN";
+                document.getElementById('toggleMode').innerText = "✨ No account? CREATE ACCOUNT";
+                document.getElementById('modeText').innerText = "Login to your account";
+                document.getElementById('loginPassword').value = "";
+            } else { errorDiv.innerText = result.error; errorDiv.style.display = "block"; }
+        }
+    };
+    
+    document.getElementById('guestBtn').onclick = () => {
+        showModeSelection({ username: "Guest", isGuest: true });
+    };
+    
+    document.getElementById('toggleMode').onclick = () => {
+        if (authMode === "login") {
+            authMode = "register";
+            document.getElementById('submitBtn').innerText = "📝 CREATE ACCOUNT";
+            document.getElementById('toggleMode').innerText = "✨ Already have an account? LOGIN";
+            document.getElementById('modeText').innerText = "Create a new account";
+        } else {
+            authMode = "login";
+            document.getElementById('submitBtn').innerText = "🔐 LOGIN";
+            document.getElementById('toggleMode').innerText = "✨ No account? CREATE ACCOUNT";
+            document.getElementById('modeText').innerText = "Login to your account";
+        }
+        document.getElementById('errorMsg').style.display = "none";
+    };
+    
+    document.getElementById('backToLogin').onclick = () => {
+        document.getElementById('modeOverlay').style.display = 'none';
+        document.getElementById('loginOverlay').style.display = 'flex';
+    };
+    
+    document.getElementById('backToModeBtn').onclick = backToModeSelection;
+    
+    document.getElementById('aiModeBtn').onclick = () => setupGameMode("2player", true);
+    document.getElementById('twoPlayerModeBtn').onclick = () => setupGameMode("2player", false);
+    document.getElementById('threePlayerModeBtn').onclick = () => setupGameMode("3player", false);
+    
+    document.getElementById('logoutBtn').onclick = logout;
+    document.getElementById('startGameBtn').onclick = startGame;
+    document.getElementById('rollBtn').onclick = rollDice;
+    document.getElementById('resetBtn').onclick = resetGame;
+    
+    document.getElementById('updatePlayerBtn').onclick = () => {
+        const newName = document.getElementById('editPlayerName').value.trim();
+        if (newName && players[selectedPlayerIndex]) {
+            if (isAIMode && selectedPlayerIndex === 1) {
+                document.getElementById('profileError').innerText = "Cannot edit AI Bot!";
+                document.getElementById('profileError').style.display = "block";
+                setTimeout(() => {
+                    document.getElementById('profileError').style.display = "none";
+                }, 2000);
+                return;
+            }
+            players[selectedPlayerIndex].name = newName;
+            if (!guestMode && currentUser) {
+                savePlayersForUser(currentUser.username);
+            }
+            renderPlayerList();
+            document.getElementById('editPlayerName').value = '';
+            document.getElementById('profileError').style.display = 'none';
+        } else if (!newName) {
+            document.getElementById('profileError').innerText = "Enter a name!";
+            document.getElementById('profileError').style.display = "block";
+            setTimeout(() => {
+                document.getElementById('profileError').style.display = "none";
+            }, 2000);
+        }
+    };
+    
+    loadUsers();
+    calculateTiles();
+    drawBoard();
+    drawPawns();
+    drawDice(1);
+    updateUI();
+</script>
+</body>
+</html>
